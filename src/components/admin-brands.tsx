@@ -18,6 +18,8 @@ export function AdminBrands({
   categories: Category[];
 }) {
   const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadedLogoNeedsSave, setUploadedLogoNeedsSave] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<Partial<Brand> & { isNew?: boolean }>(
@@ -31,6 +33,7 @@ export function AdminBrands({
 
   const startNew = () => {
     setMoreNames(false);
+    setUploadedLogoNeedsSave(false);
     setEditing({
       isNew: true,
       nameCkb: "",
@@ -52,11 +55,25 @@ export function AdminBrands({
   const uploadLogo = async (file: File) => {
     const formData = new FormData();
     formData.set("file", file);
-    const res = await uploadProductImageAction(formData);
-    if (res.ok && res.url) setEditing((s) => ({ ...s, logoUrl: res.url }));
+    setError(null);
+    setUploadingLogo(true);
+    try {
+      const res = await uploadProductImageAction(formData);
+      if (!res.ok || !res.url) {
+        setError(res.error ?? "هەڵە");
+        return;
+      }
+      setEditing((s) => ({ ...s, logoUrl: res.url }));
+      setUploadedLogoNeedsSave(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "هەڵە");
+    } finally {
+      setUploadingLogo(false);
+    }
   };
 
   const save = async () => {
+    if (uploadingLogo) return;
     setError(null);
     if (!editing.nameCkb?.trim()) {
       setError("ناوی کوردی پێویستە");
@@ -89,6 +106,7 @@ export function AdminBrands({
         return;
       }
       setEditing({});
+      setUploadedLogoNeedsSave(false);
       reloadAdmin();
     } catch (e) {
       setError(e instanceof Error ? e.message : "هەڵە");
@@ -155,11 +173,21 @@ export function AdminBrands({
             type="file"
             accept="image/*"
             className="text-sm"
+            disabled={saving || uploadingLogo}
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (file) void uploadLogo(file);
+              e.currentTarget.value = "";
             }}
           />
+          {uploadingLogo ? (
+            <p className="text-[10px] text-bk-muted">بارکردنی لۆگۆ...</p>
+          ) : null}
+          {uploadedLogoNeedsSave ? (
+            <p className="text-[10px] text-bk-accent">
+              لۆگۆ بارکرا — پاشەکەوت بکە بۆ پیشاندان بۆ کڕیار
+            </p>
+          ) : null}
           {editing.logoUrl ? (
             <div className="relative mx-auto h-16 w-16 overflow-hidden rounded-xl">
               <Image src={editing.logoUrl} alt="" fill className="object-contain" />
@@ -187,15 +215,19 @@ export function AdminBrands({
             <button
               type="button"
               className="btn-primary flex-1"
-              disabled={saving}
+              disabled={saving || uploadingLogo}
               onClick={() => void save()}
             >
-              پاشەکەوت
+              {uploadingLogo ? "چاوەڕوان بە..." : "پاشەکەوت"}
             </button>
             <button
               type="button"
               className="btn-outline flex-1"
-              onClick={() => setEditing({})}
+              disabled={saving || uploadingLogo}
+              onClick={() => {
+                setUploadedLogoNeedsSave(false);
+                setEditing({});
+              }}
             >
               پاشگەزبوونەوە
             </button>
@@ -229,7 +261,10 @@ export function AdminBrands({
             <button
               type="button"
               className="text-bk-accent"
-              onClick={() => setEditing({ ...b })}
+              onClick={() => {
+                setUploadedLogoNeedsSave(false);
+                setEditing({ ...b });
+              }}
             >
               دەستکاری
             </button>
