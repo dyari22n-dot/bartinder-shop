@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import {
   legacyAuthedFromJar,
   loginsFromEnv,
@@ -10,6 +10,7 @@ import { getStoreForAdmin, updateStoreSettings } from "@/lib/db";
 import type { AdminLegacyAccount } from "@/lib/types";
 
 export async function GET() {
+  await connection();
   const jar = await cookies();
   if (!legacyAuthedFromJar(jar)) {
     return NextResponse.json({ ok: false }, { status: 401 });
@@ -33,6 +34,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  await connection();
   try {
     const jar = await cookies();
     if (!legacyAuthedFromJar(jar)) {
@@ -77,7 +79,7 @@ export async function POST(request: Request) {
 
     try {
       const store = await getStoreForAdmin();
-      let accounts: AdminLegacyAccount[] = [
+      const accounts: AdminLegacyAccount[] = [
         ...(store.settings?.adminLegacyAccounts ?? []).filter(
           (a) => a.login.trim().toLowerCase() !== login,
         ),

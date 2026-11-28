@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { legacyAuthedFromJar } from "@/lib/admin-auth";
 import { getStoreForAdmin } from "@/lib/db";
 import { vercelBlobEnabled } from "@/lib/media-upload";
@@ -7,6 +7,7 @@ import { netlifyBlobsEnabled, netlifyBlobsHint } from "@/lib/netlify-storage";
 import { persistentStoreEnabled } from "@/lib/store-persistence";
 
 export async function GET() {
+  await connection();
   const jar = await cookies();
   if (!legacyAuthedFromJar(jar)) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
