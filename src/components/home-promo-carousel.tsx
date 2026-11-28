@@ -42,14 +42,16 @@ export function HomePromoCarousel({ slides }: { slides: PromoSlide[] }) {
   }, [slides.length]);
 
   useEffect(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    const card = el.children[index] as HTMLElement | undefined;
-    card?.scrollIntoView({
-      behavior: "smooth",
-      inline: "center",
-      block: "nearest",
-    });
+    const track = trackRef.current;
+    if (!track) return;
+    const card = track.children[index] as HTMLElement | undefined;
+    if (!card) return;
+
+    const left =
+      card.offsetLeft -
+      track.offsetLeft -
+      (track.clientWidth - card.offsetWidth) / 2;
+    track.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
   }, [index]);
 
   if (slides.length === 0) return null;
