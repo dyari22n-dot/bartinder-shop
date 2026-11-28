@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { legacyAuthedFromJar } from "@/lib/admin-auth";
 
 const emptyStore = {
@@ -12,6 +12,7 @@ const emptyStore = {
 };
 
 export async function GET() {
+  await connection();
   try {
     const jar = await cookies();
     const authed = legacyAuthedFromJar(jar);
