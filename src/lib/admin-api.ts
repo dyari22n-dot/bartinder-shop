@@ -1,5 +1,29 @@
 type AdminJson = { ok?: boolean; error?: string };
 
+export async function adminUploadImage(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.set("file", file);
+
+  const res = await fetch("/api/admin/products/image", {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    ok?: boolean;
+    url?: string;
+    error?: string;
+  };
+
+  if (res.status === 401) {
+    throw new Error("چوونەژوورەوە بەسەرچوو — دووبارە بچۆژوورەوە");
+  }
+  if (!res.ok || !data.ok || !data.url) {
+    throw new Error(data.error ?? `هەڵەی بارکردن (${res.status})`);
+  }
+  return data.url;
+}
+
 export async function adminPostJson<T extends AdminJson>(
   url: string,
   body: object,

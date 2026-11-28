@@ -1,14 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { adminPostJson } from "@/lib/admin-api";
+import { adminPostJson, adminUploadImage } from "@/lib/admin-api";
 import { reloadAdmin } from "@/lib/admin-mutate";
 import { withAdminTimeout } from "@/lib/admin-task";
 import { ADMIN_KURDISH_ONLY_HINT } from "@/lib/locale-names";
 import { useRef, useState } from "react";
 import type { Brand, Category } from "@/lib/types";
 import { AdminKurdishNameFields } from "./admin-kurdish-name-fields";
-import { uploadProductImageAction } from "@/lib/actions";
 
 export function AdminBrands({
   brands,
@@ -53,17 +52,11 @@ export function AdminBrands({
   };
 
   const uploadLogo = async (file: File) => {
-    const formData = new FormData();
-    formData.set("file", file);
     setError(null);
     setUploadingLogo(true);
     try {
-      const res = await uploadProductImageAction(formData);
-      if (!res.ok || !res.url) {
-        setError(res.error ?? "هەڵە");
-        return;
-      }
-      setEditing((s) => ({ ...s, logoUrl: res.url }));
+      const url = await adminUploadImage(file);
+      setEditing((s) => ({ ...s, logoUrl: url }));
       setUploadedLogoNeedsSave(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "هەڵە");
