@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState, useTransition } from "react";
 import type { Brand, Category, Product } from "@/lib/types";
-import { adminPostJson, scrollToAdminForm } from "@/lib/admin-api";
+import { adminPostJson, adminUploadImage, scrollToAdminForm } from "@/lib/admin-api";
 import { reloadAdmin } from "@/lib/admin-mutate";
 import { parsePriceIqdText, parsePriceUsdText } from "@/lib/price-input";
 import { formatIqd, formatUsd } from "@/lib/whatsapp";
@@ -63,16 +63,7 @@ export function AdminProducts({
   };
 
   const uploadImage = async (file: File) => {
-    const fd = new FormData();
-    fd.set("file", file);
-    const res = await fetch("/api/admin/products/image", {
-      method: "POST",
-      credentials: "include",
-      body: fd,
-    });
-    const data = (await res.json()) as { ok?: boolean; url?: string; error?: string };
-    if (!data.ok) throw new Error(data.error ?? "وێنە");
-    return data.url!;
+    return adminUploadImage(file);
   };
 
   const save = () =>

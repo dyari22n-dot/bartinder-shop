@@ -1,14 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { adminPostJson } from "@/lib/admin-api";
+import { adminPostJson, adminUploadImage } from "@/lib/admin-api";
 import { reloadAdmin } from "@/lib/admin-mutate";
 import { withAdminTimeout } from "@/lib/admin-task";
 import { useRef, useState } from "react";
 import { ADMIN_KURDISH_ONLY_HINT } from "@/lib/locale-names";
 import type { Product, PromoSlide, PromoSlideKind } from "@/lib/types";
 import { AdminKurdishNameFields } from "./admin-kurdish-name-fields";
-import { uploadProductImageAction } from "@/lib/actions";
 
 type Props = {
   slides: PromoSlide[];
@@ -43,17 +42,11 @@ export function AdminSlides({ slides, products }: Props) {
   };
 
   const uploadSlideImage = async (file: File) => {
-    const formData = new FormData();
-    formData.set("file", file);
     setError(null);
     setUploadingImage(true);
     try {
-      const res = await uploadProductImageAction(formData);
-      if (!res.ok || !res.url) {
-        setError(res.error ?? "هەڵە");
-        return;
-      }
-      setEditing((s) => ({ ...s, imageUrl: res.url }));
+      const url = await adminUploadImage(file);
+      setEditing((s) => ({ ...s, imageUrl: url }));
       setUploadedImageNeedsSave(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "هەڵە");
