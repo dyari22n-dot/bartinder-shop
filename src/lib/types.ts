@@ -38,6 +38,7 @@ export type Product = {
   /** ئارەزوومەندانە — لەگەڵ IQD پیشان دەدرێت */
   priceUsd?: number;
   imageUrl?: string;
+  imageUrls?: string[];
   active: boolean;
   createdAt: string;
 };
