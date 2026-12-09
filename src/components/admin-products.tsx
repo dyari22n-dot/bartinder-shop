@@ -22,7 +22,7 @@ export function AdminProducts({
   const [success, setSuccess] = useState<string | null>(null);
   const [busyImage, setBusyImage] = useState(false);
   const [moreFields, setMoreFields] = useState(false);
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [priceText, setPriceText] = useState("");
   const [usdText, setUsdText] = useState("");
   const [editing, setEditing] = useState<Partial<Product> & { isNew?: boolean }>(
@@ -47,7 +47,7 @@ export function AdminProducts({
   };
 
   const startNew = (categoryId?: string) => {
-    setPendingFile(null);
+    setPendingFiles([]);
     setMoreFields(false);
     syncPriceText(0);
     syncUsdText(undefined);
@@ -57,6 +57,7 @@ export function AdminProducts({
       nameCkb: "",
       priceIqd: 0,
       imageUrl: "",
+      imageUrls: [],
       active: true,
       descriptionCkb: "",
     });
@@ -83,12 +84,11 @@ export function AdminProducts({
         setError("نرخ بنووسە (ژمارەی ئینگلیزی 123 یان عەرەبی ١٢٣)");
         return;
       }
-      setBusyImage(Boolean(pendingFile));
+      setBusyImage(pendingFiles.length > 0);
       try {
-        let imageUrl = editing.imageUrl?.trim() || undefined;
-        if (pendingFile) {
-          imageUrl = await uploadImage(pendingFile);
-        }
+        const uploadedUrls = await Promise.all(pendingFiles.map(uploadImage));
+        const imageUrls = [...(editing.imageUrls ?? []), ...uploadedUrls];
+        const imageUrl = imageUrls[0] || editing.imageUrl?.trim() || undefined;
         const name = editing.nameCkb.trim();
         const nameAr = editing.nameAr?.trim();
         const nameEn = editing.nameEn?.trim();
@@ -110,6 +110,7 @@ export function AdminProducts({
             priceIqd,
             priceUsd: priceUsd > 0 ? priceUsd : undefined,
             imageUrl,
+            imageUrls,
             active: editing.active ?? true,
           },
           },
@@ -121,7 +122,7 @@ export function AdminProducts({
         }
         setSuccess("پاشەکەوت کرا ✓");
         setEditing({});
-        setPendingFile(null);
+        setPendingFiles([]);
         setPriceText("");
         setUsdText("");
         setTimeout(() => reloadAdmin(), 400);
@@ -276,33 +277,99 @@ export function AdminProducts({
               }
             />
           </div>
-          <input
-            type="file"
-            accept="image/*"
-            className="text-xs"
-            disabled={busyImage || pending}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) {
-                setPendingFile(f);
-                setError(null);
-              }
-              e.target.value = "";
-            }}
-          />
-          {pendingFile ? (
-            <p className="text-[10px] text-bk-accent">وێنە هەڵبژێردرا — لەگەڵ پاشەکەوت دەچێت</p>
-          ) : null}
-          {editing.imageUrl ? (
-            <div className="relative mx-auto h-24 w-24 overflow-hidden rounded-xl">
-              <Image
-                src={editing.imageUrl}
-                alt=""
-                fill
-                className="object-cover"
-                unoptimized
+          <div className="flex gap-2">
+            <label className="btn-outline flex-1 cursor-pointer text-center text-xs">
+              وێنە لە ئامێر هەڵبژێرە
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="sr-only"
+                disabled={busyImage || pending}
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  if (files.length) {
+                    setPendingFiles((current) => [...current, ...files]);
+                    setError(null);
+                  }
+                  e.target.value = "";
+                }}
               />
-            </div>
+            </label>
+            <label className="btn-outline flex-1 cursor-pointer text-center text-xs">
+              وێنە بە کامێرا بگرە
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="sr-only"
+                disabled={busyImage || pending}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setPendingFiles((current) => [...current, file]);
+                    setError(null);
+                  }
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </div>
+          {((editing.imageUrls?.length ?? 0) > 0 || pendingFiles.length > 0) ? (
+            <ul className="grid grid-cols-3 gap-2">
+              {(editing.imageUrls ?? []).map((url, index) => (
+                <li key={`${url}-${index}`} className="relative">
+                  <div className="relative aspect-square overflow-hidden rounded-xl">
+                    <Image
+                      src={url}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      unoptimized
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="absolute right-1 top-1 rounded-full bg-black/75 px-2 py-1 text-[10px] text-white"
+                    aria-label="سڕینەوەی وێنە"
+                    onClick={() =>
+                      setEditing((current) => {
+                        const imageUrls = (current.imageUrls ?? []).filter(
+                          (_, imageIndex) => imageIndex !== index,
+                        );
+                        return {
+                          ...current,
+                          imageUrls,
+                          imageUrl: imageUrls[0] ?? "",
+                        };
+                      })
+                    }
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+              {pendingFiles.map((file, index) => (
+                <li
+                  key={`${file.name}-${file.lastModified}-${index}`}
+                  className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-white/10 p-2 text-center text-[10px] text-bk-accent"
+                >
+                  <span className="line-clamp-3">{file.name}</span>
+                  <button
+                    type="button"
+                    className="absolute right-1 top-1 rounded-full bg-black/75 px-2 py-1 text-[10px] text-white"
+                    aria-label="سڕینەوەی وێنەی هەڵبژێردراو"
+                    onClick={() =>
+                      setPendingFiles((current) =>
+                        current.filter((_, fileIndex) => fileIndex !== index),
+                      )
+                    }
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
           ) : null}
           <button
             type="button"
@@ -349,9 +416,16 @@ export function AdminProducts({
               <input
                 placeholder="لینکی وێنە"
                 value={editing.imageUrl ?? ""}
-                onChange={(e) =>
-                  setEditing((s) => ({ ...s, imageUrl: e.target.value }))
-                }
+                onChange={(e) => {
+                  const imageUrl = e.target.value;
+                  setEditing((current) => {
+                    const urls = current.imageUrls ?? [];
+                    const imageUrls = imageUrl
+                      ? [imageUrl, ...urls.slice(1)]
+                      : urls.slice(1);
+                    return { ...current, imageUrl, imageUrls };
+                  });
+                }}
               />
             </>
           ) : null}
@@ -369,7 +443,7 @@ export function AdminProducts({
               className="btn-outline flex-1 text-xs"
               onClick={() => {
                 setEditing({});
-                setPendingFile(null);
+                setPendingFiles([]);
               }}
             >
               پاشگەز
@@ -414,9 +488,16 @@ export function AdminProducts({
                     className="text-bk-accent"
                     onClick={() => {
                       setMoreFields(Boolean(p.descriptionAr || p.brandId));
+                      setPendingFiles([]);
                       syncPriceText(p.priceIqd);
                       syncUsdText(p.priceUsd);
-                      openForm({ ...p });
+                      const imageUrls =
+                        p.imageUrls ?? (p.imageUrl ? [p.imageUrl] : []);
+                      openForm({
+                        ...p,
+                        imageUrl: imageUrls[0] ?? "",
+                        imageUrls,
+                      });
                     }}
                   >
                     دەستکاری
