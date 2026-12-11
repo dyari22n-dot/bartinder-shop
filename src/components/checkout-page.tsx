@@ -5,9 +5,18 @@ import Link from "next/link";
 import type { Product } from "@/lib/types";
 import { useLocale } from "./locale-provider";
 import { useCart } from "@/store/cart";
-import { buildWhatsAppUrl, cartTotals, formatCartTotals } from "@/lib/whatsapp";
+import {
+  buildWhatsAppUrl,
+  cartTotals,
+  formatCartTotals,
+} from "@/lib/whatsapp";
 
 type PayMethod = "whatsapp" | "online";
+type CheckoutLine = {
+  product: Product;
+  quantity: number;
+  colorId: string | undefined;
+};
 
 export function CheckoutPage({ catalog }: { catalog: Product[] }) {
   const { locale, t } = useLocale();
@@ -22,14 +31,14 @@ export function CheckoutPage({ catalog }: { catalog: Product[] }) {
   const [address, setAddress] = useState("");
   const [method, setMethod] = useState<PayMethod>("whatsapp");
 
-  const lines = useMemo(() => {
+  const lines = useMemo((): CheckoutLine[] => {
     return items
       .map((item) => {
         const product = catalog.find((p) => p.id === item.productId);
         if (!product) return null;
-        return { product, quantity: item.quantity };
+        return { product, quantity: item.quantity, colorId: item.colorId };
       })
-      .filter(Boolean) as { product: Product; quantity: number }[];
+      .filter((line): line is CheckoutLine => line !== null);
   }, [items, catalog]);
 
   const totals = useMemo(() => cartTotals(lines), [lines]);

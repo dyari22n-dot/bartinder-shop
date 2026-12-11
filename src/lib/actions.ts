@@ -398,6 +398,7 @@ export async function updateCategoryAction(
     nameCkb?: string;
     nameAr?: string;
     nameEn?: string;
+    color?: string;
     motionMediaUrl?: string;
   },
 ): Promise<{ ok: boolean; error?: string }> {

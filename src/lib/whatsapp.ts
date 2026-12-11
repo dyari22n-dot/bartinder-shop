@@ -2,7 +2,11 @@ import { brand } from "./brand";
 import type { Locale, Product } from "./types";
 import { pickLocale } from "./i18n";
 
-export type CartLine = { product: Product; quantity: number };
+export type CartLine = {
+  product: Product;
+  quantity: number;
+  colorId?: string;
+};
 
 export function buildWhatsAppUrl(
   lines: CartLine[],
@@ -12,7 +16,13 @@ export function buildWhatsAppUrl(
   const items = lines
     .map((line) => {
       const name = pickLocale(locale, line.product);
-      return `• ${name} × ${line.quantity} — ${lineItemPriceText(line.product, line.quantity)}`;
+      const color = line.product.colorVariants?.find(
+        (variant) => variant.id === line.colorId,
+      );
+      const colorLabel =
+        locale === "en" ? "Color" : locale === "ar" ? "اللون" : "ڕەنگ";
+      const colorText = color ? ` (${colorLabel}: ${color.name})` : "";
+      return `• ${name}${colorText} × ${line.quantity} — ${lineItemPriceText(line.product, line.quantity)}`;
     })
     .join("\n");
   const totals = cartTotals(lines);

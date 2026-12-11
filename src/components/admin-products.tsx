@@ -2,11 +2,13 @@
 
 import Image from "next/image";
 import { useState, useTransition } from "react";
-import type { Brand, Category, Product } from "@/lib/types";
+import type { Brand, Category, Product, ProductColor } from "@/lib/types";
 import { adminPostJson, adminUploadImage, scrollToAdminForm } from "@/lib/admin-api";
 import { reloadAdmin } from "@/lib/admin-mutate";
 import { parsePriceIqdText, parsePriceUsdText } from "@/lib/price-input";
 import { formatIqd, formatUsd } from "@/lib/whatsapp";
+
+type ProductColorDraft = ProductColor & { file?: File };
 
 export function AdminProducts({
   categories,
@@ -23,6 +25,7 @@ export function AdminProducts({
   const [busyImage, setBusyImage] = useState(false);
   const [moreFields, setMoreFields] = useState(false);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [colorDrafts, setColorDrafts] = useState<ProductColorDraft[]>([]);
   const [priceText, setPriceText] = useState("");
   const [usdText, setUsdText] = useState("");
   const [editing, setEditing] = useState<Partial<Product> & { isNew?: boolean }>(
@@ -48,6 +51,7 @@ export function AdminProducts({
 
   const startNew = (categoryId?: string) => {
     setPendingFiles([]);
+    setColorDrafts([]);
     setMoreFields(false);
     syncPriceText(0);
     syncUsdText(undefined);
@@ -84,11 +88,28 @@ export function AdminProducts({
         setError("نرخ بنووسە (ژمارەی ئینگلیزی 123 یان عەرەبی ١٢٣)");
         return;
       }
-      setBusyImage(pendingFiles.length > 0);
+      if (
+        colorDrafts.some(
+          (color) => !color.name.trim() || (!color.file && !color.imageUrl.trim()),
+        )
+      ) {
+        setError("هەموو ڕەنگێک ناو و وێنەی تایبەتی دەوێت");
+        return;
+      }
+      setBusyImage(
+        pendingFiles.length > 0 || colorDrafts.some((color) => Boolean(color.file)),
+      );
       try {
         const uploadedUrls = await Promise.all(pendingFiles.map(uploadImage));
         const imageUrls = [...(editing.imageUrls ?? []), ...uploadedUrls];
         const imageUrl = imageUrls[0] || editing.imageUrl?.trim() || undefined;
+        const colorVariants = await Promise.all(
+          colorDrafts.map(async ({ file, ...color }) => ({
+            ...color,
+            name: color.name.trim(),
+            imageUrl: file ? await uploadImage(file) : color.imageUrl.trim(),
+          })),
+        );
         const name = editing.nameCkb.trim();
         const nameAr = editing.nameAr?.trim();
         const nameEn = editing.nameEn?.trim();
@@ -111,6 +132,7 @@ export function AdminProducts({
             priceUsd: priceUsd > 0 ? priceUsd : undefined,
             imageUrl,
             imageUrls,
+            colorVariants,
             active: editing.active ?? true,
           },
           },
@@ -123,6 +145,7 @@ export function AdminProducts({
         setSuccess("پاشەکەوت کرا ✓");
         setEditing({});
         setPendingFiles([]);
+        setColorDrafts([]);
         setPriceText("");
         setUsdText("");
         setTimeout(() => reloadAdmin(), 400);
@@ -301,7 +324,6 @@ export function AdminProducts({
               <input
                 type="file"
                 accept="image/*"
-                capture="environment"
                 className="sr-only"
                 disabled={busyImage || pending}
                 onChange={(e) => {
@@ -371,6 +393,111 @@ export function AdminProducts({
               ))}
             </ul>
           ) : null}
+          <div className="rounded-xl border border-white/10 p-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold text-white">ڕەنگ و وێنەی بەرهەم</p>
+                <p className="text-[10px] text-bk-muted">
+                  بۆ هەر ڕەنگێک ناو، پەلێت و یەک وێنە دابنێ
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn-outline text-[10px]"
+                onClick={() =>
+                  setColorDrafts((current) => [
+                    ...current,
+                    {
+                      id: crypto.randomUUID(),
+                      name: "",
+                      hex: "#000000",
+                      imageUrl: "",
+                    },
+                  ])
+                }
+              >
+                + ڕەنگ
+              </button>
+            </div>
+            {colorDrafts.length > 0 ? (
+              <ul className="flex flex-col gap-3">
+                {colorDrafts.map((color, index) => (
+                  <li
+                    key={color.id}
+                    className="flex flex-col gap-2 rounded-lg bg-white/5 p-2"
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        aria-label={`پەلێتی ڕەنگ ${index + 1}`}
+                        className="h-10 w-12 shrink-0 cursor-pointer p-1"
+                        value={color.hex || "#000000"}
+                        onChange={(event) =>
+                          setColorDrafts((current) =>
+                            current.map((item, itemIndex) =>
+                              itemIndex === index
+                                ? { ...item, hex: event.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                      />
+                      <input
+                        type="text"
+                        placeholder="ناوی ڕەنگ"
+                        aria-label={`ناوی ڕەنگ ${index + 1}`}
+                        value={color.name}
+                        onChange={(event) =>
+                          setColorDrafts((current) =>
+                            current.map((item, itemIndex) =>
+                              itemIndex === index
+                                ? { ...item, name: event.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="shrink-0 text-red-300"
+                        aria-label={`سڕینەوەی ڕەنگ ${index + 1}`}
+                        onClick={() =>
+                          setColorDrafts((current) =>
+                            current.filter((_, itemIndex) => itemIndex !== index),
+                          )
+                        }
+                      >
+                        ×
+                      </button>
+                    </div>
+                    <label className="btn-outline cursor-pointer text-center text-[10px]">
+                      {color.file?.name ||
+                        (color.imageUrl ? "گۆڕینی وێنەی ڕەنگ" : "وێنەی ڕەنگ هەڵبژێرە")}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        className="sr-only"
+                        disabled={busyImage || pending}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) {
+                            setColorDrafts((current) =>
+                              current.map((item, itemIndex) =>
+                                itemIndex === index ? { ...item, file } : item,
+                              ),
+                            );
+                            setError(null);
+                          }
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
           <button
             type="button"
             className="text-[11px] text-bk-muted underline"
@@ -489,6 +616,9 @@ export function AdminProducts({
                     onClick={() => {
                       setMoreFields(Boolean(p.descriptionAr || p.brandId));
                       setPendingFiles([]);
+                      setColorDrafts(
+                        (p.colorVariants ?? []).map((color) => ({ ...color })),
+                      );
                       syncPriceText(p.priceIqd);
                       syncUsdText(p.priceUsd);
                       const imageUrls =

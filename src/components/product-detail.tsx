@@ -20,19 +20,31 @@ export function ProductDetail({ product }: { product: Product }) {
   const add = useCart((s) => s.add);
   const name = pickLocale(locale, product);
   const desc = description(product, locale);
+  const colors = product.colorVariants ?? [];
   const images =
     product.imageUrls?.length
       ? product.imageUrls
       : product.imageUrl
         ? [product.imageUrl]
         : [];
-  const [selection, setSelection] = useState({
+  const [selection, setSelection] = useState<{
+    productId: string;
+    colorId?: string;
+    imageIndex: number;
+  }>(() => ({
     productId: product.id,
+    colorId: colors[0]?.id,
     imageIndex: 0,
-  });
-  const selectedImageIndex =
-    selection.productId === product.id ? selection.imageIndex : 0;
-  const selectedImage = images[selectedImageIndex] ?? images[0];
+  }));
+  const currentSelection = selection.productId === product.id;
+  const selectedColor = currentSelection
+    ? selection.colorId
+      ? colors.find((color) => color.id === selection.colorId) ?? colors[0]
+      : undefined
+    : colors[0];
+  const selectedImageIndex = currentSelection ? selection.imageIndex : 0;
+  const selectedImage =
+    selectedColor?.imageUrl ?? images[selectedImageIndex] ?? images[0];
 
   return (
     <div className="flex flex-col gap-4 pb-4">
@@ -52,6 +64,41 @@ export function ProductDetail({ product }: { product: Product }) {
           </div>
         )}
       </div>
+      {colors.length > 0 ? (
+        <div>
+          <p className="mb-2 text-sm font-semibold text-white">
+            ڕەنگ{selectedColor ? `: ${selectedColor.name}` : ""}
+          </p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="ڕەنگی بەرهەم">
+            {colors.map((color) => (
+              <button
+                key={color.id}
+                type="button"
+                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${
+                  selectedColor?.id === color.id
+                    ? "border-bk-accent text-white"
+                    : "border-white/15 text-bk-muted"
+                }`}
+                aria-label={color.name}
+                aria-pressed={selectedColor?.id === color.id}
+                onClick={() =>
+                  setSelection({
+                    productId: product.id,
+                    colorId: color.id,
+                    imageIndex: 0,
+                  })
+                }
+              >
+                <span
+                  className="h-4 w-4 rounded-full border border-white/30"
+                  style={{ backgroundColor: color.hex }}
+                />
+                {color.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {images.length > 1 ? (
         <div className="flex gap-2 overflow-x-auto">
           {images.map((image, index) => (
@@ -59,14 +106,18 @@ export function ProductDetail({ product }: { product: Product }) {
               key={`${image}-${index}`}
               type="button"
               className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${
-                index === selectedImageIndex
+                !selectedColor && index === selectedImageIndex
                   ? "border-bk-accent"
                   : "border-transparent"
               }`}
               aria-label={`وێنەی ${index + 1}`}
-              aria-pressed={index === selectedImageIndex}
+              aria-pressed={!selectedColor && index === selectedImageIndex}
               onClick={() =>
-                setSelection({ productId: product.id, imageIndex: index })
+                setSelection({
+                  productId: product.id,
+                  colorId: undefined,
+                  imageIndex: index,
+                })
               }
             >
               <Image
@@ -89,7 +140,11 @@ export function ProductDetail({ product }: { product: Product }) {
           <p className="mt-3 text-sm leading-relaxed text-bk-muted">{desc}</p>
         ) : null}
       </div>
-      <button type="button" className="btn-primary" onClick={() => add(product)}>
+      <button
+        type="button"
+        className="btn-primary"
+        onClick={() => add(product, selectedColor?.id)}
+      >
         {t.addToCart}
       </button>
     </div>
