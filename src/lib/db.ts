@@ -255,7 +255,7 @@ export async function deleteBrand(id: string): Promise<void> {
 /** ڕیزبەندی بەشەکان — sortOrder لە 1 دەست پێدەکات */
 export type CategoryInput = Pick<
   Category,
-  "nameCkb" | "nameAr" | "nameEn" | "motionMediaUrl"
+  "nameCkb" | "nameAr" | "nameEn" | "color" | "motionMediaUrl"
 > & { slug?: string; sortOrder?: number };
 
 export async function upsertCategory(
@@ -294,6 +294,7 @@ export async function upsertCategory(
     nameCkb: names.nameCkb,
     nameAr: names.nameAr,
     nameEn: names.nameEn,
+    color: input.color,
     motionMediaUrl: input.motionMediaUrl,
     sortOrder,
   };
@@ -317,7 +318,9 @@ export async function deleteCategory(id: string): Promise<void> {
 
 export async function updateCategory(
   id: string,
-  patch: Partial<Pick<Category, "nameCkb" | "nameAr" | "nameEn" | "motionMediaUrl">>,
+  patch: Partial<
+    Pick<Category, "nameCkb" | "nameAr" | "nameEn" | "color" | "motionMediaUrl">
+  >,
 ): Promise<Category> {
   const store = await readStore();
   const idx = store.categories.findIndex((c) => c.id === id);

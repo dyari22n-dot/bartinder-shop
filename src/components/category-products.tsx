@@ -26,10 +26,14 @@ export function CategoryProducts({
 
   return (
     <div className="pb-4">
-      <CategorySectionShell>
+      <CategorySectionShell color={category.color}>
       <CategoryMotionStage motionUrl={category.motionMediaUrl}>
         <ScrollReveal>
-          <CategorySectionTitle sortOrder={category.sortOrder} heading="h1">
+          <CategorySectionTitle
+            sortOrder={category.sortOrder}
+            color={category.color}
+            heading="h1"
+          >
             {name}
           </CategorySectionTitle>
         </ScrollReveal>

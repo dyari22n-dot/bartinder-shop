@@ -14,9 +14,14 @@ export function HomeHeroBanner({ settings }: { settings: StoreSettings }) {
       : locale === "ar"
         ? settings.heroCaptionAr ?? brand.taglineAr
         : settings.heroCaptionEn ?? brand.taglineEn;
+  const hasPhoto = Boolean(settings.heroImageUrl);
 
   return (
-    <div className="relative -mx-4 mb-2 aspect-[16/10] w-[calc(100%+2rem)] overflow-hidden rounded-b-3xl">
+    <div
+      className={`home-hero-banner relative -mx-4 mb-2 aspect-[16/10] w-[calc(100%+2rem)] overflow-hidden rounded-b-3xl ${
+        hasPhoto ? "home-hero-banner--photo" : ""
+      }`}
+    >
       {settings.heroImageUrl ? (
         <Image
           src={settings.heroImageUrl}
@@ -28,11 +33,17 @@ export function HomeHeroBanner({ settings }: { settings: StoreSettings }) {
         />
       ) : (
         <div
-          className="absolute inset-0 bg-gradient-to-br from-cyan-900/80 via-bk-deep to-bk-bg"
+          className="absolute inset-0 bg-gradient-to-br from-amber-50 via-bk-deep to-bk-bg"
           aria-hidden
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-bk-bg via-bk-bg/50 to-transparent" />
+      <div
+        className={`absolute inset-0 ${
+          hasPhoto
+            ? "bg-gradient-to-t from-black/60 via-black/10 to-transparent"
+            : "bg-gradient-to-t from-bk-bg via-bk-bg/50 to-transparent"
+        }`}
+      />
       <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-5 pt-16 text-center">
         <BrandLogo size={88} className="mb-2 drop-shadow-lg" priority />
         <h1 className="text-lg font-bold text-white drop-shadow-md">

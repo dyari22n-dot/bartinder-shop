@@ -14,20 +14,21 @@ export function ProductCard({ product }: { product: Product }) {
   const { locale, t } = useLocale();
   const add = useCart((s) => s.add);
   const name = pickLocale(locale, product);
+  const imageUrl = product.imageUrl ?? product.colorVariants?.[0]?.imageUrl;
 
   return (
     <article className="glass flex flex-col overflow-hidden rounded-3xl">
       <Link href={`/product/${product.id}`} className="relative block aspect-square">
-        {product.imageUrl ? (
+        {imageUrl ? (
           <Image
-            src={product.imageUrl}
+            src={imageUrl}
             alt={name}
             fill
             className="object-cover"
             sizes="(max-width: 448px) 50vw, 200px"
             unoptimized={
-              product.imageUrl.startsWith("http") ||
-              product.imageUrl.startsWith("data:")
+              imageUrl.startsWith("http") ||
+              imageUrl.startsWith("data:")
             }
           />
         ) : (

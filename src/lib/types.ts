@@ -6,6 +6,7 @@ export type Category = {
   nameCkb: string;
   nameAr: string;
   nameEn: string;
+  color?: string;
   sortOrder: number;
   /** وێنە/GIF/ڤیدیۆی جووڵاو لە پاش بەرهەمەکانی بەش */
   motionMediaUrl?: string;
@@ -24,6 +25,13 @@ export type Brand = {
   active: boolean;
 };
 
+export type ProductColor = {
+  id: string;
+  name: string;
+  hex: string;
+  imageUrl: string;
+};
+
 export type Product = {
   id: string;
   categoryId: string;
@@ -39,6 +47,7 @@ export type Product = {
   priceUsd?: number;
   imageUrl?: string;
   imageUrls?: string[];
+  colorVariants?: ProductColor[];
   active: boolean;
   createdAt: string;
 };

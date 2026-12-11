@@ -56,6 +56,7 @@ export function AdminCategories({ categories }: { categories: Category[] }) {
       nameCkb: "",
       nameAr: "",
       nameEn: "",
+      color: "#a95332",
       motionMediaUrl: "",
     });
   };
@@ -112,6 +113,7 @@ export function AdminCategories({ categories }: { categories: Category[] }) {
           nameCkb: editing.nameCkb ?? "",
           nameAr: editing.nameAr ?? "",
           nameEn: editing.nameEn ?? "",
+          color: editing.color || undefined,
           motionMediaUrl: editing.motionMediaUrl?.trim() || undefined,
           slug: editing.slug,
         },
@@ -247,6 +249,18 @@ export function AdminCategories({ categories }: { categories: Category[] }) {
             showMore={moreNames}
             onToggleMore={() => setMoreNames((v) => !v)}
           />
+          <label className="flex items-center gap-3 text-xs text-bk-muted">
+            <input
+              type="color"
+              aria-label="ڕەنگی بەش"
+              className="h-11 w-14 cursor-pointer p-1"
+              value={editing.color ?? "#a95332"}
+              onChange={(event) =>
+                setEditing((current) => ({ ...current, color: event.target.value }))
+              }
+            />
+            ڕەنگی بەش
+          </label>
           {editing.motionMediaUrl || previewObjectUrl ? (
             <div className="relative h-24 w-full overflow-hidden rounded-xl bg-black/40">
               {(editing.motionMediaUrl || previewObjectUrl || "").includes(".mp4") ? (

@@ -323,3 +323,121 @@ textarea:focus {
   text-align: center;
   color: var(--bk-text);
 }
+
+body:has(.mobile-shell) {
+  background: #f3e8d0;
+  color: #39281e;
+}
+
+.mobile-shell {
+  --bk-bg: #f3e8d0;
+  --bk-deep: #fffaf0;
+  --bk-card: rgba(255, 255, 255, 0.92);
+  --bk-border: rgba(112, 72, 43, 0.2);
+  --bk-accent: #006f73;
+  --bk-accent-2: #007474;
+  --bk-coffee: #5d3b29;
+  --bk-cream: #e7d5b9;
+  --bk-text: #39281e;
+  --bk-muted: #786555;
+  box-shadow: 0 25px 55px rgba(86, 54, 32, 0.16);
+}
+
+.mobile-shell .app-backdrop {
+  background: linear-gradient(
+    165deg,
+    #fffaf0 0%,
+    #f6ecdc 38%,
+    #f3e8d0 72%,
+    #ead8c0 100%
+  );
+}
+
+.mobile-shell .app-backdrop__splash--1 {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 111, 115, 0.12) 0%,
+    rgba(74, 160, 151, 0.08) 45%,
+    transparent 70%
+  );
+}
+
+.mobile-shell .app-backdrop__splash--2 {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 116, 116, 0.09) 0%,
+    transparent 65%
+  );
+}
+
+.mobile-shell .app-backdrop__vignette {
+  background: radial-gradient(
+    ellipse 90% 80% at 50% 40%,
+    transparent 0%,
+    rgba(96, 62, 39, 0.05) 100%
+  );
+}
+
+.mobile-shell .app-motion-band__fade {
+  background: linear-gradient(
+    to bottom,
+    rgba(243, 232, 208, 0.08) 0%,
+    rgba(243, 232, 208, 0.5) 55%,
+    var(--bk-bg) 100%
+  );
+}
+
+.mobile-shell .glass {
+  border-color: var(--bk-border);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 253, 248, 0.96),
+    rgba(242, 229, 210, 0.92)
+  );
+  box-shadow: 0 8px 24px rgba(86, 54, 32, 0.07);
+}
+
+.mobile-shell .glass--nav,
+.mobile-shell .glass--header {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 250, 240, 0.98),
+    rgba(244, 231, 211, 0.96)
+  );
+}
+
+.mobile-shell [class*="text-white"] {
+  color: var(--bk-text);
+}
+
+.mobile-shell [class*="bg-white/"] {
+  background-color: rgba(112, 72, 43, 0.06);
+}
+
+.mobile-shell [class*="border-white/"] {
+  border-color: rgba(57, 40, 30, 0.16);
+}
+
+.mobile-shell .promo-slide [class*="text-white"],
+.mobile-shell .home-hero-banner--photo [class*="text-white"] {
+  color: #fff;
+}
+
+.mobile-shell input,
+.mobile-shell select,
+.mobile-shell textarea {
+  border-color: var(--bk-border);
+  background: rgba(255, 253, 248, 0.9);
+  color: var(--bk-text);
+}
+
+@media (max-width: 640px) {
+  .mobile-shell .glass--nav,
+  .mobile-shell .glass--header {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 250, 240, 0.98),
+      rgba(244, 231, 211, 0.96)
+    );
+  }
+}
