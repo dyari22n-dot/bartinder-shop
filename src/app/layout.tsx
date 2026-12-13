@@ -17,8 +17,11 @@ const siteUrl = publicSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: `${brand.name} | Shop`,
-  description: brand.taglineEn,
+  title: {
+    default: `${brand.name} | پێداویستی بارتێندەر و کۆفی باڕ لە سلێمانی`,
+    template: `%s | ${brand.name}`,
+  },
+  description: `${brand.taglineCkb} لە سلێمانی، عێراق.`,
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -32,7 +35,15 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: siteUrl,
-    title: brand.name,
+    siteName: brand.name,
+    title: `${brand.name} | ${brand.taglineCkb}`,
+    description: `${brand.taglineCkb} لە سلێمانی، عێراق.`,
+    images: [brand.logo],
+  },
+  twitter: {
+    card: "summary",
+    title: `${brand.name} | ${brand.taglineCkb}`,
+    description: `${brand.taglineCkb} لە سلێمانی، عێراق.`,
     images: [brand.logo],
   },
 };

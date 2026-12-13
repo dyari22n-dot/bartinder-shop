@@ -86,10 +86,12 @@ export async function getActiveProducts(): Promise<Product[]> {
   return store.products.filter((p) => p.active);
 }
 
-export async function getProductById(id: string): Promise<Product | undefined> {
-  const store = await readStore();
-  return store.products.find((p) => p.id === id);
-}
+export const getProductById = cache(
+  async (id: string): Promise<Product | undefined> => {
+    const store = await readStore();
+    return store.products.find((p) => p.id === id);
+  },
+);
 
 export type ProductInput = Omit<Product, "id" | "createdAt">;
 
