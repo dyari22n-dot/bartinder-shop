@@ -3,7 +3,16 @@ import { connection, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { formatStoreError } from "@/lib/action-errors";
 import { legacyAuthedFromJar } from "@/lib/admin-auth";
-import { deleteProduct, upsertProduct, type ProductInput } from "@/lib/db";
+import {
+  deleteProduct,
+  getProductById,
+  upsertProduct,
+  type ProductInput,
+} from "@/lib/db";
+import {
+  resolveProductTranslationOverride,
+  translateProductFields,
+} from "@/lib/product-translation";
 
 export async function POST(request: Request) {
   await connection();
@@ -32,9 +41,51 @@ export async function POST(request: Request) {
           { status: 400 },
         );
       }
+      const nameCkb = p.nameCkb.trim();
+      const descriptionCkb = p.descriptionCkb?.trim();
+      const previous = p.id ? await getProductById(p.id) : undefined;
+      const nameAr = resolveProductTranslationOverride(
+        p.nameAr,
+        previous?.nameAr,
+        previous?.nameCkb,
+      );
+      const nameEn = resolveProductTranslationOverride(
+        p.nameEn,
+        previous?.nameEn,
+        previous?.nameCkb,
+      );
+      const descriptionAr = resolveProductTranslationOverride(
+        p.descriptionAr,
+        previous?.descriptionAr,
+        previous?.descriptionCkb,
+      );
+      const descriptionEn = resolveProductTranslationOverride(
+        p.descriptionEn,
+        previous?.descriptionEn,
+        previous?.descriptionCkb,
+      );
+      const translation = await translateProductFields({
+        nameCkb,
+        nameAr,
+        nameEn,
+        descriptionCkb,
+        descriptionAr,
+        descriptionEn,
+      });
       const saved = await upsertProduct({
         ...p,
-        nameCkb: p.nameCkb.trim(),
+        nameCkb,
+        nameAr: translation.fields.nameAr ?? nameAr ?? nameCkb,
+        nameEn: translation.fields.nameEn ?? nameEn ?? nameCkb,
+        descriptionCkb,
+        ...(descriptionCkb
+          ? {
+              descriptionAr:
+                translation.fields.descriptionAr ?? descriptionAr ?? descriptionCkb,
+              descriptionEn:
+                translation.fields.descriptionEn ?? descriptionEn ?? descriptionCkb,
+            }
+          : {}),
         priceIqd: Number(p.priceIqd) || 0,
         priceUsd:
           p.priceUsd != null && Number(p.priceUsd) > 0
@@ -45,7 +96,11 @@ export async function POST(request: Request) {
       });
       revalidatePath("/");
       revalidatePath("/admin");
-      return NextResponse.json({ ok: true, product: saved });
+      return NextResponse.json({
+        ok: true,
+        product: saved,
+        translationStatus: translation.status,
+      });
     }
 
     return NextResponse.json({ ok: false, error: "invalid" }, { status: 400 });

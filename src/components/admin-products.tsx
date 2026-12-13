@@ -111,23 +111,39 @@ export function AdminProducts({
           })),
         );
         const name = editing.nameCkb.trim();
-        const nameAr = editing.nameAr?.trim();
-        const nameEn = editing.nameEn?.trim();
         const desc = editing.descriptionCkb?.trim();
-        const res = await adminPostJson<{ ok?: boolean; error?: string }>(
-          "/api/admin/products",
-          {
+        const previousProduct = editing.id
+          ? products.find((product) => product.id === editing.id)
+          : undefined;
+        const changedTranslation = (
+          value: string | undefined,
+          previous: string | undefined,
+        ) =>
+          value !== undefined && value.trim() !== previous?.trim()
+            ? value.trim()
+            : undefined;
+        const res = await adminPostJson<{
+          ok?: boolean;
+          error?: string;
+          translationStatus?: "translated" | "not_needed" | "not_configured" | "partial" | "failed";
+        }>("/api/admin/products", {
           op: "save",
           product: {
             id: editing.isNew ? undefined : editing.id,
             categoryId: editing.categoryId,
             brandId: editing.brandId || undefined,
             nameCkb: name,
-            nameAr: nameAr && nameAr !== name ? nameAr : undefined,
-            nameEn: nameEn && nameEn !== name ? nameEn : undefined,
+            nameAr: changedTranslation(editing.nameAr, previousProduct?.nameAr),
+            nameEn: changedTranslation(editing.nameEn, previousProduct?.nameEn),
             descriptionCkb: desc || undefined,
-            descriptionAr: editing.descriptionAr?.trim() || desc || undefined,
-            descriptionEn: editing.descriptionEn?.trim() || desc || undefined,
+            descriptionAr: changedTranslation(
+              editing.descriptionAr,
+              previousProduct?.descriptionAr,
+            ),
+            descriptionEn: changedTranslation(
+              editing.descriptionEn,
+              previousProduct?.descriptionEn,
+            ),
             priceIqd,
             priceUsd: priceUsd > 0 ? priceUsd : undefined,
             imageUrl,
@@ -135,14 +151,22 @@ export function AdminProducts({
             colorVariants,
             active: editing.active ?? true,
           },
-          },
-        );
+        });
         if (!res.ok) {
           setError(res.error ?? "هەڵە");
           setSuccess(null);
           return;
         }
-        setSuccess("پاشەکەوت کرا ✓");
+        setSuccess(
+          res.translationStatus === "not_configured"
+            ? "پاشەکەوت کرا؛ وەرگێڕانی خۆکار چالاک نییە — GOOGLE_TRANSLATE_API_KEY ڕێکبخە"
+            : res.translationStatus === "failed" ||
+                res.translationStatus === "partial"
+              ? "پاشەکەوت کرا؛ وەرگێڕان سەرنەکەوت یان تەواو نەبوو — کلیلی API و quota بپشکنە و دووبارە هەوڵبدە"
+              : res.translationStatus === "translated"
+                ? "پاشەکەوت کرا و وەرگێڕانی پێویست بۆ عەرەبی/ئینگلیزی کرا ✓"
+                : "پاشەکەوت کرا ✓",
+        );
         setEditing({});
         setPendingFiles([]);
         setColorDrafts([]);
@@ -161,7 +185,7 @@ export function AdminProducts({
       <p className="mb-0.5 text-[10px] font-semibold text-bk-accent">هەنگاو ٣</p>
       <h2 className="mb-1 text-sm font-bold text-bk-accent">بەرهەم — خێرا</h2>
       <p className="mb-3 text-xs text-bk-muted">
-        تەنها ناوی کوردی بنووسە — عەرەبی/ئینگلیزی خۆکار وەک هەمان ناو دەبێت
+        ناو و وردەکاریی کوردی بنووسە — عەرەبی/ئینگلیزی خۆکار وەردەگێڕدرێن
       </p>
 
       {categories.length === 0 ? (
@@ -508,7 +532,7 @@ export function AdminProducts({
           {moreFields ? (
             <>
               <p className="text-[10px] text-bk-muted">
-                ناوی عەرەبی/ئینگلیزی — تەنها ئەگەر جیاواز بێت لە کوردی
+                خانەکان بەتاڵ بهێڵە بۆ وەرگێڕانی خۆکار؛ دەستکارییەکانت دەپارێزرێن
               </p>
               <input
                 placeholder="الاسم عربي (ئارەزوومەندانە)"
@@ -522,6 +546,22 @@ export function AdminProducts({
                 value={editing.nameEn ?? ""}
                 onChange={(e) =>
                   setEditing((s) => ({ ...s, nameEn: e.target.value }))
+                }
+              />
+              <textarea
+                rows={2}
+                placeholder="الشرح بالعربية (ئارەزوومەندانە)"
+                value={editing.descriptionAr ?? ""}
+                onChange={(e) =>
+                  setEditing((s) => ({ ...s, descriptionAr: e.target.value }))
+                }
+              />
+              <textarea
+                rows={2}
+                placeholder="English description (optional)"
+                value={editing.descriptionEn ?? ""}
+                onChange={(e) =>
+                  setEditing((s) => ({ ...s, descriptionEn: e.target.value }))
                 }
               />
               <select

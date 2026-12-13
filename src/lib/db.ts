@@ -104,8 +104,12 @@ export async function upsertProduct(
     ...input,
     ...names,
     descriptionCkb: desc,
-    descriptionAr: input.descriptionAr?.trim() || desc || names.nameAr,
-    descriptionEn: input.descriptionEn?.trim() || desc || names.nameEn,
+    ...(desc
+      ? {
+          descriptionAr: input.descriptionAr?.trim() || desc,
+          descriptionEn: input.descriptionEn?.trim() || desc,
+        }
+      : {}),
   };
   const store = await readStore();
   const now = new Date().toISOString();
