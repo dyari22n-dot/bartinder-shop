@@ -22,7 +22,7 @@ try {
   console.log("FIRESTORE_DATABASE_ID=default");
   console.log("FIRESTORE_STORE_DOC=bartender-kurd");
   console.log("ADMIN_PASSWORD=your-strong-password");
-  console.log("NEXT_PUBLIC_SITE_URL=https://YOUR-PROJECT.vercel.app");
+  console.log("NEXT_PUBLIC_SITE_URL=https://bartinder-shop.vercel.app");
 } catch {
   console.log("firebase-service-account.json not found in project root.");
 }
